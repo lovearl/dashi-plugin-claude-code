@@ -87,6 +87,7 @@ function makeTelegramApi(): TelegramApi {
     sendPhoto: fail('sendPhoto') as TelegramApi['sendPhoto'],
     downloadFile: fail('downloadFile') as TelegramApi['downloadFile'],
     deleteMessage: fail('deleteMessage') as TelegramApi['deleteMessage'],
+    sendRichMessage: fail('sendRichMessage') as TelegramApi['sendRichMessage'],
   }
 }
 

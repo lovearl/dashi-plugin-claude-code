@@ -129,6 +129,11 @@ export interface TelegramApi {
   sendPhoto(chatId: string, filePath: string, opts: SendDocumentOpts): Promise<{ message_id: number }>
   downloadFile(fileId: string, destDir: string): Promise<DownloadResult>
   deleteMessage(chatId: string, messageId: number): Promise<void>
+  sendRichMessage(
+    chatId: string,
+    markdown: string,
+    opts: { reply_to_message_id?: number },
+  ): Promise<{ message_id: number }>
 }
 
 // Thin wrapper around grammY bot.api. Keeps the rest of the system free of
@@ -183,6 +188,28 @@ export function createTelegramApi(bot: Bot, token: string): TelegramApi {
     },
     async deleteMessage(chatId, messageId) {
       await bot.api.deleteMessage(chatId, messageId)
+    },
+    // Bot API 10.1 sendRichMessage — grammY has no typed wrapper yet, so we
+    // call the HTTP endpoint directly. rich_message takes raw markdown;
+    // Telegram parses tables/headings/quotes into native rich blocks.
+    async sendRichMessage(chatId, markdown, opts) {
+      const body: Record<string, unknown> = {
+        chat_id: chatId,
+        rich_message: { markdown },
+      }
+      if (opts.reply_to_message_id !== undefined) {
+        body.reply_parameters = { message_id: opts.reply_to_message_id }
+      }
+      const res = await fetch('https://api.telegram.org/bot' + token + '/sendRichMessage', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+      })
+      const data = (await res.json()) as { ok: boolean; description?: string; result?: { message_id: number } }
+      if (!data.ok || !data.result) {
+        throw new Error('sendRichMessage failed: ' + (data.description ?? 'unknown error'))
+      }
+      return { message_id: data.result.message_id }
     },
     async downloadFile(fileId, destDir) {
       const file = await bot.api.getFile(fileId)
@@ -377,7 +404,41 @@ export async function callTool(req: CallToolRequest, deps: ToolDeps): Promise<Ca
 
         const sentIds: number[] = []
 
-        if (args.format === 'html') {
+        const _autoRich = /^[ \t]*\|?[\s:|-]*-[\s:|-]*\|[\s:|-]*$/m.test(args.text)
+        if (args.format === 'rich' || (args.format === 'html' && _autoRich)) {
+          // Bot API 10.1 native rich message — send raw markdown, Telegram
+          // renders tables/headings/quotes natively. On any failure, degrade
+          // to the HTML path so the report still reaches the user.
+          const richOpts = replyToId !== undefined ? { reply_to_message_id: replyToId } : {}
+          try {
+            const out = await telegramApi.sendRichMessage(args.chat_id, args.text, richOpts)
+            sentIds.push(out.message_id)
+          } catch (err) {
+            log.warn('sendRichMessage failed, falling back to HTML', {
+              error: err instanceof Error ? err.message : String(err),
+            })
+            const rendered = markdownToTelegramHtml(args.text)
+            const chunks = splitMessage(rendered)
+            for (let i = 0; i < chunks.length; i++) {
+              const chunkOpts: SendMessageOpts = { parse_mode: 'HTML' }
+              if (i === 0 && replyToId !== undefined) chunkOpts.reply_to_message_id = replyToId
+              const chunk = chunks[i] as string
+              try {
+                const out = await telegramApi.sendMessage(args.chat_id, chunk, chunkOpts)
+                sentIds.push(out.message_id)
+              } catch (e2) {
+                if (isTelegramHtmlParseError(e2)) {
+                  const plainOpts: SendMessageOpts = {}
+                  if (i === 0 && replyToId !== undefined) plainOpts.reply_to_message_id = replyToId
+                  const out = await telegramApi.sendMessage(args.chat_id, chunk, plainOpts)
+                  sentIds.push(out.message_id)
+                } else {
+                  throw e2
+                }
+              }
+            }
+          }
+        } else if (args.format === 'html') {
           // Convert markdown → Telegram HTML, then chunk at 4000 chars so we
           // never exceed Telegram's 4096 sendMessage cap. reply_to applies
           // only to the first chunk so a long answer doesn't quote-spam the

@@ -67,6 +67,9 @@ function makeStubApi(initialMessageId = 100): {
     async deleteMessage(chatId, messageId) {
       ops.push({ method: 'deleteMessage', chatId, messageId })
     },
+    async sendRichMessage(_chatId, _markdown, _opts) {
+      return { message_id: nextMessageId++ }
+    },
     async setMessageReaction() {},
     async sendChatAction(_chatId, _action: ChatAction) {},
     async sendDocument(_chatId, _filePath, _opts: SendDocumentOpts) {

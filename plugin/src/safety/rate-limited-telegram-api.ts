@@ -286,5 +286,15 @@ export function createRateLimitedTelegramApi(
     async deleteMessage(chatId: string, messageId: number): Promise<void> {
       return withRetry('deleteMessage', () => raw.deleteMessage(chatId, messageId))
     },
+
+    // Rich messages are outbound sends like sendMessage — funnel them through
+    // the same per-chat queue + capacity gate + 429 backoff.
+    async sendRichMessage(
+      chatId: string,
+      markdown: string,
+      richOpts: { reply_to_message_id?: number },
+    ): Promise<{ message_id: number }> {
+      return enqueueSend(chatId, () => raw.sendRichMessage(chatId, markdown, richOpts))
+    },
   }
 }

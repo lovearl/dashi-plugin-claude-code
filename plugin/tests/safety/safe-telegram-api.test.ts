@@ -45,6 +45,9 @@ function makeStubApi(): { api: TelegramApi; calls: SentCall[] } {
       return { path: '/tmp/fake' }
     },
     async deleteMessage(_chatId, _messageId) {},
+    async sendRichMessage(_chatId, _markdown, _opts) {
+      return { message_id: 0 }
+    },
   }
   return { api, calls }
 }

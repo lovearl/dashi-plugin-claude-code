@@ -41,6 +41,7 @@ function makeStubApi(overrides: Partial<TelegramApi> = {}): TelegramApi {
     deleteMessage: async (_chatId: string, _messageId: number) => {
       /* noop */
     },
+    sendRichMessage: async (_chatId: string, _markdown: string, _opts: { reply_to_message_id?: number }) => ({ message_id: 1 }),
     ...overrides,
   }
 }

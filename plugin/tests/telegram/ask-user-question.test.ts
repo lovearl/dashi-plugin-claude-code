@@ -93,6 +93,9 @@ function fakeTelegram(state: FakeTelegramSends, opts?: { editThrows?: boolean })
     async deleteMessage(_chatId: string, _messageId: number): Promise<void> {
       /* no-op */
     },
+    async sendRichMessage(_chatId: string, _markdown: string, _opts: { reply_to_message_id?: number }): Promise<{ message_id: number }> {
+      return { message_id: 0 }
+    },
   }
 }
 
@@ -934,6 +937,7 @@ function scriptedTelegram(state: FakeTelegramSends, sendErrors: Array<Error | nu
     async sendPhoto(_c, _f, _o) { return { message_id: 0 } },
     async downloadFile(_f, _d): Promise<DownloadResult> { return { path: '/tmp/x' } },
     async deleteMessage(_c, _m) { /* no-op */ },
+    async sendRichMessage(_c, _m, _o) { return { message_id: 0 } },
   }
 }
 

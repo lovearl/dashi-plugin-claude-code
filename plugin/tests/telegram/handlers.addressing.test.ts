@@ -184,6 +184,7 @@ function makeTelegramApi(): {
     sendPhoto: noop as unknown as TelegramApi['sendPhoto'],
     downloadFile: noop as unknown as TelegramApi['downloadFile'],
     deleteMessage: noop as unknown as TelegramApi['deleteMessage'],
+    sendRichMessage: noop as unknown as TelegramApi['sendRichMessage'],
   }
   return { api, reactions }
 }

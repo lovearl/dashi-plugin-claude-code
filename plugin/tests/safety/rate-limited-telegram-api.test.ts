@@ -140,6 +140,9 @@ function makeStubApi(clock: FakeClock): StubApi {
       maybeThrow('deleteMessage')
       calls.push({ method: 'deleteMessage', chatId, messageId, ts: clock.now() })
     },
+    async sendRichMessage(_chatId, _markdown, _opts) {
+      return { message_id: calls.length }
+    },
   }
   return {
     api,

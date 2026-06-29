@@ -22,7 +22,7 @@ export const ReplyArgsSchema = z.object({
   // text without markdown markers passes through unchanged. Pass 'text'
   // explicitly only when the caller needs a literal `<` / `>` / `&` in
   // the body (rare). Inspired by openclaw/extensions/telegram (MIT).
-  format: z.enum(['text', 'markdownv2', 'html']).default('html'),
+  format: z.enum(['text', 'markdownv2', 'html', 'rich']).default('html'),
 })
 export type ReplyArgs = z.infer<typeof ReplyArgsSchema>
 

@@ -206,5 +206,19 @@ export function createSafeTelegramApi(
     async deleteMessage(chatId: string, messageId: number): Promise<void> {
       return raw.deleteMessage(chatId, messageId)
     },
+
+    // Bot API 10.1 rich message. The body is caller-authored markdown, so it
+    // gets the same secret redaction as sendMessage. We do NOT run HTML
+    // validation here — rich markdown is not Telegram-HTML and is parsed
+    // server-side; a bad table degrades on Telegram's side, and the reply
+    // tool already falls back to the HTML path on any send failure.
+    async sendRichMessage(
+      chatId: string,
+      markdown: string,
+      opts: { reply_to_message_id?: number },
+    ): Promise<{ message_id: number }> {
+      const safeMarkdown = redactSecrets(markdown, extraSecrets)
+      return raw.sendRichMessage(chatId, safeMarkdown, opts)
+    },
   }
 }
